@@ -80,20 +80,28 @@ public class DvObjectServiceBean implements java.io.Serializable {
      * @param ids dataverse object ids; empty or null yields an empty list
      * @return the found objects (missing ids are skipped, like repeated finds)
      */
+    static final int IN_CLAUSE_BATCH_SIZE = 1000;
+
     public List<DvObject> findDvObjectsByIds(Collection<Long> ids) {
         if (ids == null || ids.isEmpty()) {
             return Collections.emptyList();
         }
-        return em.createQuery(
-                "SELECT o FROM DvObject o "
-                    + "LEFT JOIN FETCH o.owner "
-                    + "LEFT JOIN FETCH o.storageQuota "
-                    + "LEFT JOIN FETCH o.releaseUser "
-                    + "LEFT JOIN FETCH o.creator "
-                    + "WHERE o.id IN :ids",
-                DvObject.class)
-            .setParameter("ids", ids)
-            .getResultList();
+        List<Long> idList = ids instanceof List ? (List<Long>) ids : new ArrayList<>(ids);
+        List<DvObject> results = new ArrayList<>(idList.size());
+        for (int start = 0; start < idList.size(); start += IN_CLAUSE_BATCH_SIZE) {
+            List<Long> chunk = idList.subList(start, Math.min(start + IN_CLAUSE_BATCH_SIZE, idList.size()));
+            results.addAll(em.createQuery(
+                    "SELECT o FROM DvObject o "
+                        + "LEFT JOIN FETCH o.owner "
+                        + "LEFT JOIN FETCH o.storageQuota "
+                        + "LEFT JOIN FETCH o.releaseUser "
+                        + "LEFT JOIN FETCH o.creator "
+                        + "WHERE o.id IN :ids",
+                    DvObject.class)
+                .setParameter("ids", chunk)
+                .getResultList());
+        }
+        return results;
     }
 
     public List<DvObject> findAll() {

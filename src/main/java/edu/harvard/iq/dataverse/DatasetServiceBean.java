@@ -122,23 +122,29 @@ public class DatasetServiceBean implements java.io.Serializable {
      *
      * @param datasets managed datasets whose versions and fields to preload
      */
+    static final int IN_CLAUSE_BATCH_SIZE = 1000;
+
     public void preloadDisplayGraphs(Collection<Dataset> datasets) {
         if (datasets == null || datasets.isEmpty()) {
             return;
         }
-        List<Long> datasetIds = new ArrayList<>();
+        List<Long> datasetIds = new ArrayList<>(datasets.size());
         for (Dataset dataset : datasets) {
             datasetIds.add(dataset.getId());
         }
-        List<DatasetVersion> versions = em.createQuery(
-                "SELECT v FROM DatasetVersion v JOIN FETCH v.dataset LEFT JOIN FETCH v.termsOfUseAndAccess "
-                    + "WHERE v.dataset.id IN :ids "
-                    + "ORDER BY v.dataset.id, v.versionNumber DESC, v.minorVersionNumber DESC",
-                DatasetVersion.class)
-            .setParameter("ids", datasetIds)
-            .getResultList();
+        List<DatasetVersion> versions = new ArrayList<>();
+        for (int start = 0; start < datasetIds.size(); start += IN_CLAUSE_BATCH_SIZE) {
+            List<Long> chunk = datasetIds.subList(start, Math.min(start + IN_CLAUSE_BATCH_SIZE, datasetIds.size()));
+            versions.addAll(em.createQuery(
+                    "SELECT v FROM DatasetVersion v JOIN FETCH v.dataset LEFT JOIN FETCH v.termsOfUseAndAccess "
+                        + "WHERE v.dataset.id IN :ids "
+                        + "ORDER BY v.dataset.id, v.versionNumber DESC, v.minorVersionNumber DESC",
+                    DatasetVersion.class)
+                .setParameter("ids", chunk)
+                .getResultList());
+        }
         Map<Long, List<DatasetVersion>> versionsByDataset = new HashMap<>();
-        List<Long> versionIds = new ArrayList<>();
+        List<Long> versionIds = new ArrayList<>(versions.size());
         for (DatasetVersion version : versions) {
             versionIds.add(version.getId());
             List<DatasetVersion> datasetVersions = versionsByDataset.get(version.getDataset().getId());
@@ -150,12 +156,16 @@ public class DatasetServiceBean implements java.io.Serializable {
         }
         Map<Long, List<DatasetField>> fieldsByVersion = new HashMap<>();
         if (!versionIds.isEmpty()) {
-            List<DatasetField> fields = em.createQuery(
-                    "SELECT f FROM DatasetField f JOIN FETCH f.datasetVersion JOIN FETCH f.datasetFieldType "
-                        + "WHERE f.datasetVersion.id IN :ids",
-                    DatasetField.class)
-                .setParameter("ids", versionIds)
-                .getResultList();
+            List<DatasetField> fields = new ArrayList<>();
+            for (int start = 0; start < versionIds.size(); start += IN_CLAUSE_BATCH_SIZE) {
+                List<Long> chunk = versionIds.subList(start, Math.min(start + IN_CLAUSE_BATCH_SIZE, versionIds.size()));
+                fields.addAll(em.createQuery(
+                        "SELECT f FROM DatasetField f JOIN FETCH f.datasetVersion JOIN FETCH f.datasetFieldType "
+                            + "WHERE f.datasetVersion.id IN :ids",
+                        DatasetField.class)
+                    .setParameter("ids", chunk)
+                    .getResultList());
+            }
             for (DatasetField field : fields) {
                 Long versionId = field.getDatasetVersion().getId();
                 List<DatasetField> versionFields = fieldsByVersion.get(versionId);
