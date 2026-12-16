@@ -161,26 +161,34 @@ public class DataFileServiceBean implements java.io.Serializable {
      * @param ids datafile ids; empty or null yields an empty list
      * @return the found files (missing ids are skipped, like repeated finds)
      */
+    static final int IN_CLAUSE_BATCH_SIZE = 1000;
+
     public List<DataFile> findFilesByIds(Collection<Long> ids) {
         if (ids == null || ids.isEmpty()) {
             return Collections.emptyList();
         }
-        return em.createQuery(
-                "SELECT f FROM DataFile f "
-                    + "LEFT JOIN FETCH f.owner "
-                    + "LEFT JOIN FETCH f.storageQuota "
-                    + "LEFT JOIN FETCH f.thumbnailForDataset "
-                    + "LEFT JOIN FETCH f.ingestRequest "
-                    + "LEFT JOIN FETCH f.embargo "
-                    + "LEFT JOIN FETCH f.retention "
-                    + "WHERE f.id IN :ids",
-                DataFile.class)
-            .setParameter("ids", ids)
-            .getResultList();
+        List<Long> idList = ids instanceof List ? (List<Long>) ids : new ArrayList<>(ids);
+        List<DataFile> results = new ArrayList<>(idList.size());
+        for (int start = 0; start < idList.size(); start += IN_CLAUSE_BATCH_SIZE) {
+            List<Long> chunk = idList.subList(start, Math.min(start + IN_CLAUSE_BATCH_SIZE, idList.size()));
+            results.addAll(em.createQuery(
+                    "SELECT f FROM DataFile f "
+                        + "LEFT JOIN FETCH f.owner "
+                        + "LEFT JOIN FETCH f.storageQuota "
+                        + "LEFT JOIN FETCH f.thumbnailForDataset "
+                        + "LEFT JOIN FETCH f.ingestRequest "
+                        + "LEFT JOIN FETCH f.embargo "
+                        + "LEFT JOIN FETCH f.retention "
+                        + "WHERE f.id IN :ids",
+                    DataFile.class)
+                .setParameter("ids", chunk)
+                .getResultList());
+        }
+        return results;
     }
 
     /**
-     * Preloads the file metadata of many data files with one {@code IN} query
+     * Preloads the file metadata of many data files with bounded {@code IN} queries
      * so per-row display code such as notification rendering does not issue
      * one query per file. Setting this inverse-side collection issues no writes.
      *
@@ -190,15 +198,19 @@ public class DataFileServiceBean implements java.io.Serializable {
         if (dataFiles == null || dataFiles.isEmpty()) {
             return;
         }
-        List<Long> datafileIds = new ArrayList<>();
+        List<Long> datafileIds = new ArrayList<>(dataFiles.size());
         for (DataFile dataFile : dataFiles) {
             datafileIds.add(dataFile.getId());
         }
-        List<FileMetadata> rows = em.createQuery(
-                "SELECT o FROM FileMetadata o JOIN FETCH o.dataFile JOIN FETCH o.datasetVersion WHERE o.dataFile.id IN :ids",
-                FileMetadata.class)
-            .setParameter("ids", datafileIds)
-            .getResultList();
+        List<FileMetadata> rows = new ArrayList<>();
+        for (int start = 0; start < datafileIds.size(); start += IN_CLAUSE_BATCH_SIZE) {
+            List<Long> chunk = datafileIds.subList(start, Math.min(start + IN_CLAUSE_BATCH_SIZE, datafileIds.size()));
+            rows.addAll(em.createQuery(
+                    "SELECT o FROM FileMetadata o JOIN FETCH o.dataFile JOIN FETCH o.datasetVersion WHERE o.dataFile.id IN :ids",
+                    FileMetadata.class)
+                .setParameter("ids", chunk)
+                .getResultList());
+        }
         Map<Long, List<FileMetadata>> byFile = new HashMap<>();
         for (FileMetadata fm : rows) {
             Long fileId = fm.getDataFile().getId();

@@ -124,24 +124,36 @@ public class InAppNotificationsJsonPrinter {
         }
         Map<Long, Dataset> datasets = new HashMap<>();
         List<DataFile> files = new ArrayList<>();
-        for (DvObject dvObject : dvObjectService.findDvObjectsByIds(dvObjectIds)) {
-            preload.dvObjects.put(dvObject.getId(), dvObject);
-            if (dvObject instanceof Dataset) {
-                datasets.put(dvObject.getId(), (Dataset) dvObject);
-            } else if (dvObject instanceof DataFile) {
-                files.add((DataFile) dvObject);
+        if (!dvObjectIds.isEmpty()) {
+            for (DvObject dvObject : dvObjectService.findDvObjectsByIds(dvObjectIds)) {
+                preload.dvObjects.put(dvObject.getId(), dvObject);
+                if (dvObject instanceof Dataset) {
+                    datasets.put(dvObject.getId(), (Dataset) dvObject);
+                } else if (dvObject instanceof DataFile) {
+                    files.add((DataFile) dvObject);
+                }
             }
         }
-        for (DataFile dataFile : dataFileService.findFilesByIds(fileIds)) {
-            preload.dvObjects.put(dataFile.getId(), dataFile);
-            files.add(dataFile);
+        if (!fileIds.isEmpty()) {
+            for (DataFile dataFile : dataFileService.findFilesByIds(fileIds)) {
+                preload.dvObjects.put(dataFile.getId(), dataFile);
+                files.add(dataFile);
+            }
         }
-        for (DatasetVersion version : datasetVersionService.findVersionsByIds(versionIds)) {
-            preload.versions.put(version.getId(), version);
-            datasets.put(version.getDataset().getId(), version.getDataset());
+        if (!versionIds.isEmpty()) {
+            for (DatasetVersion version : datasetVersionService.findVersionsByIds(versionIds)) {
+                preload.versions.put(version.getId(), version);
+                if (version.getDataset() != null) {
+                    datasets.put(version.getDataset().getId(), version.getDataset());
+                }
+            }
         }
-        datasetService.preloadDisplayGraphs(datasets.values());
-        dataFileService.preloadFileMetadatas(files);
+        if (!datasets.isEmpty()) {
+            datasetService.preloadDisplayGraphs(datasets.values());
+        }
+        if (!files.isEmpty()) {
+            dataFileService.preloadFileMetadatas(files);
+        }
         return preload;
     }
 
