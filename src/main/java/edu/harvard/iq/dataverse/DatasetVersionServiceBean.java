@@ -222,23 +222,30 @@ public class DatasetVersionServiceBean implements java.io.Serializable {
         return null;
     }
 
-    private List<FileMetadata> findFileMetadatasForDiff(Long versionId, List<Long> datafileIds) {
+    static final int IN_CLAUSE_BATCH_SIZE = 1000;
+
+    List<FileMetadata> findFileMetadatasForDiff(Long versionId, List<Long> datafileIds) {
         if (datafileIds == null || datafileIds.isEmpty()) {
             return Collections.emptyList();
         }
-        return em.createQuery(
-                "SELECT DISTINCT o FROM FileMetadata o "
-                    + "JOIN FETCH o.dataFile "
-                    + "LEFT JOIN FETCH o.fileCategories "
-                    + "LEFT JOIN FETCH o.varGroups "
-                    + "WHERE o.datasetVersion.id = :versionId AND o.dataFile.id IN :datafileIds",
-                FileMetadata.class)
-            .setParameter("versionId", versionId)
-            .setParameter("datafileIds", datafileIds)
-            .getResultList();
+        List<FileMetadata> results = new ArrayList<>();
+        for (int start = 0; start < datafileIds.size(); start += IN_CLAUSE_BATCH_SIZE) {
+            List<Long> chunk = datafileIds.subList(start, Math.min(start + IN_CLAUSE_BATCH_SIZE, datafileIds.size()));
+            results.addAll(em.createQuery(
+                    "SELECT DISTINCT o FROM FileMetadata o "
+                        + "JOIN FETCH o.dataFile "
+                        + "LEFT JOIN FETCH o.fileCategories "
+                        + "LEFT JOIN FETCH o.varGroups "
+                        + "WHERE o.datasetVersion.id = :versionId AND o.dataFile.id IN :datafileIds",
+                    FileMetadata.class)
+                .setParameter("versionId", versionId)
+                .setParameter("datafileIds", chunk)
+                .getResultList());
+        }
+        return results;
     }
 
-    private void preloadVariableMetadata(List<FileMetadata> newFiles, List<FileMetadata> originalFiles) {
+    void preloadVariableMetadata(List<FileMetadata> newFiles, List<FileMetadata> originalFiles) {
         List<Long> fileMetadataIds = new ArrayList<>();
         for (FileMetadata fm : newFiles) {
             fileMetadataIds.add(fm.getId());
@@ -249,15 +256,19 @@ public class DatasetVersionServiceBean implements java.io.Serializable {
         if (fileMetadataIds.isEmpty()) {
             return;
         }
-        List<VariableMetadata> rows = em.createQuery(
-                "SELECT o FROM VariableMetadata o "
-                    + "JOIN FETCH o.fileMetadata "
-                    + "JOIN FETCH o.dataVariable "
-                    + "JOIN FETCH o.dataVariable.dataTable "
-                    + "WHERE o.fileMetadata.id IN :fmIds",
-                VariableMetadata.class)
-            .setParameter("fmIds", fileMetadataIds)
-            .getResultList();
+        List<VariableMetadata> rows = new ArrayList<>();
+        for (int start = 0; start < fileMetadataIds.size(); start += IN_CLAUSE_BATCH_SIZE) {
+            List<Long> chunk = fileMetadataIds.subList(start, Math.min(start + IN_CLAUSE_BATCH_SIZE, fileMetadataIds.size()));
+            rows.addAll(em.createQuery(
+                    "SELECT o FROM VariableMetadata o "
+                        + "JOIN FETCH o.fileMetadata "
+                        + "JOIN FETCH o.dataVariable "
+                        + "JOIN FETCH o.dataVariable.dataTable "
+                        + "WHERE o.fileMetadata.id IN :fmIds",
+                    VariableMetadata.class)
+                .setParameter("fmIds", chunk)
+                .getResultList());
+        }
         HashMap<Long, List<VariableMetadata>> byFile = new HashMap<>();
         for (VariableMetadata vm : rows) {
             Long fmId = vm.getFileMetadata().getId();
