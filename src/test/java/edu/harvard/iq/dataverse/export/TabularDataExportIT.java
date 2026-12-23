@@ -47,6 +47,8 @@ import javax.xml.stream.XMLStreamConstants;
 import javax.xml.stream.XMLStreamException;
 import javax.xml.stream.XMLStreamReader;
 import javax.xml.stream.XMLStreamWriter;
+import org.quickperf.sql.annotation.AllowNPlusOneSelects;
+
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -54,6 +56,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 @JpaPerformanceTest
+@AllowNPlusOneSelects(comment = "EclipseLink splits large tabular variable collections (>500 items) into multiple chunked IN queries with the same SQL shape")
 class TabularDataExportIT {
 
     static JpaEntityManagerService jpa;
