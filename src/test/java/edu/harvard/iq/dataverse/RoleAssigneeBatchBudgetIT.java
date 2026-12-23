@@ -18,7 +18,7 @@ import net.ttddyy.dsproxy.QueryCountHolder;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.quickperf.sql.annotation.EnableSameSelectTypesWithDifferentParamValues;
+import org.quickperf.sql.annotation.AllowNPlusOneSelects;
 import org.quickperf.sql.annotation.ExpectDelete;
 import org.quickperf.sql.annotation.ExpectInsert;
 import org.quickperf.sql.annotation.ExpectUpdate;
@@ -121,7 +121,7 @@ class RoleAssigneeBatchBudgetIT {
 
     @Test
     @DisplayName("permissions: batched assignee resolution stays within budget, not 1 per row")
-    @EnableSameSelectTypesWithDifferentParamValues
+    @AllowNPlusOneSelects(comment = "Budget enforced by @ExpectMaxSelect; verifies batched assignee resolution count")
     @ExpectUpdate(0)
     @ExpectInsert(0)
     @ExpectDelete(0)
