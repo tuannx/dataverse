@@ -15,7 +15,7 @@ import net.ttddyy.dsproxy.QueryCountHolder;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.quickperf.sql.annotation.EnableSameSelectTypesWithDifferentParamValues;
+import org.quickperf.sql.annotation.AllowNPlusOneSelects;
 import org.quickperf.sql.annotation.ExpectDelete;
 import org.quickperf.sql.annotation.ExpectInsert;
 import org.quickperf.sql.annotation.ExpectUpdate;
@@ -76,7 +76,7 @@ class CompareSummaryBudgetIT {
 
     @Test
     @DisplayName("compareSummary: native-query diff matches legacy output within a fixed budget")
-    @EnableSameSelectTypesWithDifferentParamValues
+    @AllowNPlusOneSelects(comment = "Budget enforced by @ExpectMaxSelect; compares legacy and native-query diff paths")
     @ExpectUpdate(0)
     @ExpectInsert(0)
     @ExpectDelete(0)
@@ -101,7 +101,7 @@ class CompareSummaryBudgetIT {
 
     @Test
     @DisplayName("compareSummary: native-query cost does not grow with unchanged files")
-    @EnableSameSelectTypesWithDifferentParamValues
+    @AllowNPlusOneSelects(comment = "Budget enforced by @ExpectMaxSelect; compares legacy and native-query diff paths")
     @ExpectUpdate(0)
     @ExpectInsert(0)
     @ExpectDelete(0)
