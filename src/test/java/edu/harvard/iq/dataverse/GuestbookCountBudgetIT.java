@@ -13,7 +13,7 @@ import net.ttddyy.dsproxy.QueryCountHolder;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.quickperf.sql.annotation.EnableSameSelectTypesWithDifferentParamValues;
+import org.quickperf.sql.annotation.AllowNPlusOneSelects;
 import org.quickperf.sql.annotation.ExpectDelete;
 import org.quickperf.sql.annotation.ExpectInsert;
 import org.quickperf.sql.annotation.ExpectUpdate;
@@ -120,7 +120,7 @@ class GuestbookCountBudgetIT {
 
     @Test
     @DisplayName("guestbooks: grouped counts cost 4 SELECTs, not 4 per guestbook")
-    @EnableSameSelectTypesWithDifferentParamValues
+    @AllowNPlusOneSelects(comment = "Budget enforced by @ExpectMaxSelect; verifies 4 grouped count SELECTs")
     @ExpectUpdate(0)
     @ExpectInsert(0)
     @ExpectDelete(0)
