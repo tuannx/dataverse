@@ -18,7 +18,7 @@ import net.ttddyy.dsproxy.QueryCountHolder;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.quickperf.sql.annotation.EnableSameSelectTypesWithDifferentParamValues;
+import org.quickperf.sql.annotation.AllowNPlusOneSelects;
 import org.quickperf.sql.annotation.ExpectDelete;
 import org.quickperf.sql.annotation.ExpectInsert;
 import org.quickperf.sql.annotation.ExpectUpdate;
@@ -122,7 +122,7 @@ class VersionTabVariableLoadBudgetIT {
 
     @Test
     @DisplayName("Versions tab: variable-service calls for all files cost 2 SELECTs, not 2 per file")
-    @EnableSameSelectTypesWithDifferentParamValues
+    @AllowNPlusOneSelects(comment = "Budget enforced by @ExpectMaxSelect; allows fixed non-growing service queries under test")
     @ExpectUpdate(0)
     @ExpectInsert(0)
     @ExpectDelete(0)
