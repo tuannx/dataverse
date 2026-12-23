@@ -12,6 +12,7 @@ on:
             - "**.sql"
             - "pom.xml"
             - "modules/**/pom.xml"
+            - ".mvn/**"
             - "!modules/container-base/**"
             - "!modules/dataverse-spi/**"
             # What the API and JSF tests (dataverse-tests job) depend on. Later entries win, so
@@ -36,6 +37,9 @@ on:
 jobs:
     unittest:
         name: (${{ matrix.status}} / JDK ${{ matrix.jdk }}) Unit Tests
+        permissions:
+            contents: read
+            actions: read
         strategy:
             fail-fast: false
             matrix:
@@ -55,17 +59,30 @@ jobs:
                 distribution: temurin
                 cache: maven
 
+          - name: Pre-resolve mvn-lens extension
+            working-directory: .mvn
+            run: mvn -B -ntp -U org.apache.maven.plugins:maven-dependency-plugin:3.7.0:resolve
+
           # The reason why we use "install" here is that we want the submodules to be available in the next step.
           # Also, we can cache them this way for jobs triggered by this one. We need to skip ITs here, as we run
           # them in the next job - but install usually runs through verify phase.
           - name: Build with Maven and run unit tests
-            run: > 
-                mvn -B -f modules/dataverse-parent
+            run: >
+                mvn --global-settings .mvn/settings.xml -B -f modules/dataverse-parent
                 -Dtarget.java.version=${{ matrix.jdk }}
                 -DcompilerArgument=-Xlint:unchecked -P all-unit-tests
                 -DskipIntegrationTests
                 -pl edu.harvard.iq:dataverse -am
                 install
+
+          - name: Attach mvn-lens report (Unit Tests)
+            if: always()
+            uses: mvn-perf/build-dashboard/mvn-lens@54bb65a6376a289e6b28c533177a092d0b1bbcc5
+            with:
+                report: modules/dataverse-parent/target/mvnlens/report.html
+                job-name: (${{ matrix.status}} / JDK ${{ matrix.jdk }}) Unit Tests
+                step-name: Build with Maven and run unit tests
+                label: unit-tests
 
           # We don't want to cache the WAR file, so delete it
           - run: rm -rf ~/.m2/repository/edu/harvard/iq/dataverse
@@ -94,6 +111,9 @@ jobs:
         runs-on: ubuntu-latest
         needs: unittest
         name: (${{ matrix.status}} / JDK ${{ matrix.jdk }}) Integration Tests
+        permissions:
+            contents: read
+            actions: read
         strategy:
             fail-fast: false
             matrix:
@@ -121,6 +141,10 @@ jobs:
                   distribution: temurin
                   cache: maven
 
+            - name: Pre-resolve mvn-lens extension
+              working-directory: .mvn
+              run: mvn -B -ntp -U org.apache.maven.plugins:maven-dependency-plugin:3.7.0:resolve
+
             # Get the build output from the unit test job
             - uses: actions/download-artifact@v8
               with:
@@ -130,7 +154,17 @@ jobs:
                 tar -xvf java-m2-selection.tar -C /
 
             # Run integration tests (but not unit tests again)
-            - run: mvn -DskipUnitTests -Dtarget.java.version=${{ matrix.jdk }} verify
+            - name: Run integration tests
+              run: mvn --global-settings .mvn/settings.xml -DskipUnitTests -Dtarget.java.version=${{ matrix.jdk }} verify
+
+            - name: Attach mvn-lens report (Integration Tests)
+              if: always()
+              uses: mvn-perf/build-dashboard/mvn-lens@54bb65a6376a289e6b28c533177a092d0b1bbcc5
+              with:
+                  report: target/mvnlens/report.html
+                  job-name: (${{ matrix.status}} / JDK ${{ matrix.jdk }}) Integration Tests
+                  step-name: Run integration tests
+                  label: integration-tests
 
             # Wrap up and send to coverage job. The coverage job merges these JaCoCo inputs
             # again, together with the server-side coverage from Dataverse Tests.

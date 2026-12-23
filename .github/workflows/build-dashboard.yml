@@ -1,0 +1,43 @@
+# Publishes a build-time & mvn-lens HTML dashboard to GitHub Pages (gh-pages branch)
+# on this fork. One-time GitHub setup required:
+#   Settings -> Pages -> Source: Deploy from a branch -> gh-pages / (root)
+name: Build dashboard
+
+on:
+  workflow_run:
+    workflows: ['Maven Tests']
+    types: [completed]
+  schedule:
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+    inputs:
+      force-refresh:
+        description: Re-fetch every run in range
+        type: boolean
+        default: false
+
+permissions:
+  actions: read
+  contents: write
+
+concurrency:
+  group: build-dashboard
+  cancel-in-progress: false
+
+jobs:
+  dashboard:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Build and publish the dashboard
+        id: dashboard
+        uses: mvn-perf/build-dashboard@54bb65a6376a289e6b28c533177a092d0b1bbcc5
+        with:
+          workflows: 'Maven Tests'
+          max-runs: 300
+          keep-reports: 50
+          publish-branch: gh-pages
+          force-refresh: ${{ inputs.force-refresh || false }}
+
+      - name: Dashboard summary
+        run: |
+          echo "Dashboard: ${{ steps.dashboard.outputs.site-url }} (${{ steps.dashboard.outputs.runs-total }} runs, ${{ steps.dashboard.outputs.reports-collected }} reports)"
