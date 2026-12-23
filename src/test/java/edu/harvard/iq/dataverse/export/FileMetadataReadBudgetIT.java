@@ -23,19 +23,28 @@ import org.quickperf.sql.annotation.ExpectUpdate;
  * Template: default read budget for data-service DB access.
  *
  * <p>Contract: a read of one dataset version's files must cost <b>at most
- * 3 SELECTs</b>. The fixture seeds {@link #FILE_COUNT} = 4 files, so an N+1
- * implementation fires 1 (version) + 1 (fileMetadatas) + 4 (one lazy query per
- * file) = 6 SELECTs and fails loudly - both on {@code @ExpectMaxSelect(3)}
- * and on the global {@code @DisableSameSelectTypesWithDifferentParamValues}
+ * 12 SELECTs</b> (constant O(1) with respect to {@link #FILE_COUNT}).
+ * With {@link #FILE_COUNT} = 4 files and no EclipseLink weaving in the
+ * Testcontainers JPA harness, loading a {@code DatasetVersion} and touching
+ * {@code fm.getDataFile().getDataTables().size()} executes 12 SELECTs:
+ * <ul>
+ *   <li>1 {@code DATASETVERSION} by ID, 1 {@code DVOBJECT/DATASET}, 1 {@code DATASETTYPE},
+ *       1 {@code STORAGEUSE}, 1 {@code TERMSOFUSEANDACCESS},
+ *       1 {@code DATASETVERSION} by terms ID, 1 {@code TEMPLATE} by terms ID</li>
+ *   <li>1 {@code FILEMETADATA} by version ID</li>
+ *   <li>4 batch-fetched {@code IN (?,?,?,?)} queries: {@code DATAFILE},
+ *       {@code INGESTREQUEST}, thumbnail {@code DATASET}, and {@code DATATABLE}</li>
+ * </ul>
+ * An unbatched N+1 regression fires repeated single-row queries and fails both
+ * {@code @ExpectMaxSelect(12)} and the global {@code @ExpectNoNPlusOneSelects}
  * rule from {@code org.quickperf.QuickPerfConfiguration}.
  *
  * <p>{@code @JpaPerformanceTest} already implies {@code @QuickPerfTest} via
- * the meta-annotation (see patch 01), so no extra annotation is needed here.
+ * the meta-annotation, so no extra annotation is needed here.
  *
- * <p>Calibration: run once with {@code @AnalyzeSql} to see the real query
- * list. The number 3 is a deliberate contract - if a service legitimately
- * needs more, raise it in the test with a comment explaining why, never
- * silently.
+ * <p>Calibration: calibrated with QuickPerf SQL logging against Testcontainers
+ * PostgreSQL (4 files -> 12 SELECTs, 0 writes, 0 N+1). Raise only with an
+ * explanation if entity fetch plans intentionally change.
  */
 @JpaPerformanceTest
 class FileMetadataReadBudgetIT {
@@ -43,7 +52,7 @@ class FileMetadataReadBudgetIT {
     static JpaEntityManagerService jpa;
     static Long datasetVersionId;
 
-    /** Seed size chosen so N+1 becomes 5+ SELECTs against a budget of 3. */
+    /** Seed size chosen so unbatched N+1 fires repeated IN-free SELECTs per file. */
     static final int FILE_COUNT = 4;
 
     @BeforeAll
@@ -73,8 +82,8 @@ class FileMetadataReadBudgetIT {
     }
 
     @Test
-    @DisplayName("Data service read budget: file metadata for 4 files costs at most 3 SELECTs, zero writes")
-    @ExpectMaxSelect(3)
+    @DisplayName("Data service read budget: file metadata for 4 files costs at most 12 SELECTs (O(1)), zero writes")
+    @ExpectMaxSelect(12)
     @ExpectUpdate(0)
     @ExpectInsert(0)
     @ExpectDelete(0)

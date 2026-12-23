@@ -15,10 +15,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.quickperf.junit5.QuickPerfTest;
 import org.quickperf.sql.annotation.AnalyzeSql;
-import org.quickperf.sql.annotation.ExpectMaxDelete;
-import org.quickperf.sql.annotation.ExpectMaxInsert;
 import org.quickperf.sql.annotation.ExpectMaxSelect;
-import org.quickperf.sql.annotation.ExpectMaxUpdate;
 
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
@@ -88,7 +85,7 @@ class DatasetExportQuickPerfIT {
     @Test
     @DisplayName("QuickPerf POC: Demonstration of N+1 regression detection (Disabled by default to keep build green)")
     @org.junit.jupiter.api.Disabled("Demonstrates automatic CI failure on N+1 queries. Enable to view QuickPerf diagnostic report.")
-    @org.quickperf.sql.annotation.DisableSameSelectTypesWithDifferentParamValues
+    @org.quickperf.sql.annotation.ExpectNoNPlusOneSelects
     void demonstrateNPlusOneDetection() {
         Long datasetVersionId = sampleDataset.getVersions().get(0).getId();
 

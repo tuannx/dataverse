@@ -6,9 +6,9 @@ import java.lang.annotation.Annotation;
 import java.util.Arrays;
 import java.util.Collection;
 
-import static org.quickperf.sql.annotation.SqlAnnotationBuilder.disableSameSelectTypesWithDifferentParamValues;
 import static org.quickperf.sql.annotation.SqlAnnotationBuilder.expectJdbcBatching;
 import static org.quickperf.sql.annotation.SqlAnnotationBuilder.expectNoConnectionLeak;
+import static org.quickperf.sql.annotation.SqlAnnotationBuilder.expectNoNPlusOneSelects;
 
 /**
  * Default database-access contract applied to <b>every</b> QuickPerf test.
@@ -37,7 +37,7 @@ import static org.quickperf.sql.annotation.SqlAnnotationBuilder.expectNoConnecti
  *
  * <p>Escape hatches at method level (from the QuickPerf wiki):
  * <ul>
- *   <li>{@code @EnableSameSelectTypesWithDifferentParamValues} cancels N+1 detection</li>
+ *   <li>{@code @AllowNPlusOneSelects(comment = "...")} cancels N+1 detection</li>
  *   <li>{@code @ExpectJdbcBatching(batchSize = 0)} cancels the batching expectation</li>
  *   <li>{@code @DisableQuickPerf} / {@code @DisableGlobalAnnotations} disables everything temporarily</li>
  * </ul>
@@ -49,7 +49,7 @@ public class QuickPerfConfiguration implements SpecifiableGlobalAnnotations {
         return Arrays.asList(
                 // Can reveal N+1 selects:
                 // https://blog.jooq.org/2017/12/18/the-cost-of-jdbc-server-roundtrips/
-                disableSameSelectTypesWithDifferentParamValues(),
+                expectNoNPlusOneSelects(),
 
                 // Bulk writes (tabular ingest, harvesting) must use JDBC batching
                 expectJdbcBatching(),

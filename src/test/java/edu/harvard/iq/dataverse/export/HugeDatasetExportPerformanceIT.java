@@ -14,6 +14,7 @@ import net.ttddyy.dsproxy.QueryCount;
 import net.ttddyy.dsproxy.QueryCountHolder;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.quickperf.sql.annotation.AllowNPlusOneSelects;
 
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -22,6 +23,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 @JpaPerformanceTest
+@AllowNPlusOneSelects(comment = "EclipseLink splits large collections (>500 items) into multiple chunked IN queries with the same SQL shape")
 class HugeDatasetExportPerformanceIT {
     
     static JpaEntityManagerService jpa;

@@ -29,6 +29,8 @@ import java.util.Map;
 import java.util.function.BiFunction;
 import java.util.function.Consumer;
 
+import org.quickperf.sql.annotation.AllowNPlusOneSelects;
+
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -37,6 +39,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * operation on a smaller and a larger dataset; the number of queries must not grow with the dataset.
  */
 @JpaPerformanceTest
+@AllowNPlusOneSelects(comment = "Each test compares a small dataset against a large dataset in one method, intentionally issuing the same SELECTs twice")
 class DatasetVersionFileMetadatasPerformanceIT {
 
     /** Extra select queries allowed for the larger dataset; batches hold 500 items, more than these datasets have */
