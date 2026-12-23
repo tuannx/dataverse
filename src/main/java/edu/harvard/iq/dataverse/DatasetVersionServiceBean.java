@@ -186,7 +186,6 @@ public class DatasetVersionServiceBean implements java.io.Serializable {
                     "SELECT v FROM DatasetVersion v "
                         + "JOIN FETCH v.dataset d "
                         + "JOIN FETCH d.owner "
-                        + "LEFT JOIN FETCH d.storageQuota "
                         + "LEFT JOIN FETCH v.termsOfUseAndAccess "
                         + "WHERE v.id IN :ids",
                     DatasetVersion.class)

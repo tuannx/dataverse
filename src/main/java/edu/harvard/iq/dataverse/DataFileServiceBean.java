@@ -174,7 +174,6 @@ public class DataFileServiceBean implements java.io.Serializable {
             results.addAll(em.createQuery(
                     "SELECT f FROM DataFile f "
                         + "LEFT JOIN FETCH f.owner "
-                        + "LEFT JOIN FETCH f.storageQuota "
                         + "LEFT JOIN FETCH f.thumbnailForDataset "
                         + "LEFT JOIN FETCH f.ingestRequest "
                         + "LEFT JOIN FETCH f.embargo "

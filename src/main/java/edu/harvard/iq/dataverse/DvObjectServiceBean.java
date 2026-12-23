@@ -93,7 +93,6 @@ public class DvObjectServiceBean implements java.io.Serializable {
             results.addAll(em.createQuery(
                     "SELECT o FROM DvObject o "
                         + "LEFT JOIN FETCH o.owner "
-                        + "LEFT JOIN FETCH o.storageQuota "
                         + "LEFT JOIN FETCH o.releaseUser "
                         + "LEFT JOIN FETCH o.creator "
                         + "WHERE o.id IN :ids",
